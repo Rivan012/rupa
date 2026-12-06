@@ -101,7 +101,7 @@ func buildAndroid(cfg envConfig, pkgPath, abisCSV, outAPK string, dryRun bool) i
 
 	ndkBin := ndkPrebuiltBin(cfg.AndroidNDKHome)
 	if !dryRun && (cfg.AndroidNDKHome == "" || !dirExists(ndkBin)) {
-		fmt.Fprintf(os.Stderr, "ANDROID_NDK_HOME tidak valid (%q). Jalankan `fw doctor` atau gunakan --dry-run.\n", cfg.AndroidNDKHome)
+		fmt.Fprintf(os.Stderr, "ANDROID_NDK_HOME tidak valid (%q). Jalankan `rupa doctor` atau gunakan --dry-run.\n", cfg.AndroidNDKHome)
 		return 1
 	}
 

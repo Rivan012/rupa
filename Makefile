@@ -13,7 +13,7 @@ desktop:
 	go run ./examples/todo
 
 android:
-	go run ./cmd/fw build android --abis=$(ANDROID_ABIS)
+	go run ./cmd/rupa build android --abis=$(ANDROID_ABIS)
 
 install: android
 	adb $(if $(ADB_DEVICE),-s $(ADB_DEVICE),) install -r build/app-debug.apk

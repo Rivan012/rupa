@@ -18,8 +18,13 @@ func runApp(cfg envConfig, args []string) int {
 	}
 
 	pkgPath := "./examples/todo"
-	if fs.NArg() > 0 {
-		pkgPath = fs.Arg(0)
+	positional := fs.Args()
+	if len(positional) > 0 && (positional[0] == "android" || positional[0] == "desktop") {
+		*backend = positional[0]
+		positional = positional[1:]
+	}
+	if len(positional) > 0 {
+		pkgPath = positional[0]
 	}
 
 	switch *backend {

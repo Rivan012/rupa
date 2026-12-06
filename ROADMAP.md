@@ -8,7 +8,7 @@ Estimasi: 4-5 bulan @ 8-10 jam/minggu.
 - [ ] **M3 (2 mgg)** Touch, hit-testing, scroll/fling
 - [ ] **M4 (3-4 mgg)** Row/Column/Stack/Flex, Button, Label, Image, List virtual
 - [ ] **M5 (4-5 mgg)** Teks, glyph atlas, TextField, soft keyboard via JNI
-- [ ] **M6 (3 mgg)** CLI `fw`, app demo, dokumentasi -> v0.1
+- [ ] **M6 (3 mgg)** CLI `rupa`, app demo, dokumentasi -> v0.1
 
 ## Definisi selesai tiap milestone
 Ada demo yang terlihat di HP asli, dan catatan ADR untuk keputusan utamanya.

@@ -17,7 +17,7 @@ func runInit(args []string) int {
 		return 2
 	}
 	if fs.NArg() < 1 {
-		fmt.Fprintln(os.Stderr, "penggunaan: fw init <nama-folder> [--module=example.com/myapp] [--app-id=dev.gofw.app]")
+		fmt.Fprintln(os.Stderr, "penggunaan: rupa init <nama-folder> [--module=example.com/myapp] [--app-id=dev.gofw.app]")
 		return 2
 	}
 

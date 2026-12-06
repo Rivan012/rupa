@@ -7,19 +7,19 @@ import (
 )
 
 type envConfig struct {
-	AndroidHome      string
-	AndroidNDKHome   string
-	JavaHome         string
-	MinSDK           string
-	TargetSDK        string
-	CompileSDK       string
-	ABIs             string
-	AppID            string
-	AppName          string
-	VersionName      string
-	VersionCode      string
-	ADBDevice        string
-	DevBackend       string
+	AndroidHome    string
+	AndroidNDKHome string
+	JavaHome       string
+	MinSDK         string
+	TargetSDK      string
+	CompileSDK     string
+	ABIs           string
+	AppID          string
+	AppName        string
+	VersionName    string
+	VersionCode    string
+	ADBDevice      string
+	DevBackend     string
 }
 
 func loadEnvConfig(dotEnvPath string) envConfig {
@@ -76,7 +76,7 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-// reorderFlags moves flag tokens ahead of positional tokens so `fw build android --abis=...` parses cleanly with stdlib flag.
+// reorderFlags moves flag tokens ahead of positional tokens so `rupa build android --abis=...` parses cleanly with stdlib flag.
 func reorderFlags(args []string, boolFlags map[string]bool) []string {
 	var flags []string
 	var pos []string

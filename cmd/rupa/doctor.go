@@ -10,7 +10,7 @@ import (
 )
 
 func runDoctor(cfg envConfig) int {
-	fmt.Println("gofw doctor")
+	fmt.Println("rupa doctor")
 	failures := 0
 
 	if out, err := exec.Command("go", "version").CombinedOutput(); err == nil {

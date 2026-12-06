@@ -27,7 +27,7 @@ func main() {
 	case "run":
 		os.Exit(runApp(cfg, subArgs))
 	case "version", "--version", "-v":
-		fmt.Printf("fw v%s\n", cliVersion)
+		fmt.Printf("rupa v%s\n", cliVersion)
 	case "help", "--help", "-h":
 		printUsage()
 	default:
@@ -38,13 +38,15 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Println(`fw: CLI build tool untuk gofw
+	fmt.Println(`rupa: CLI build tool untuk Go
 
 Penggunaan:
-  fw doctor                                   Periksa kesiapan Go, Android SDK, NDK, dan adb
-  fw init <dir> [--module=...] [--app-id=...] Buat kerangka aplikasi baru
-  fw run [pkg] [--backend=desktop|android]    Jalankan aplikasi di desktop atau perangkat Android
-  fw build desktop [pkg] [--out=...]          Kompilasi binary desktop
-  fw build android [pkg] [--abis=...]         Kompilasi shared library NDK & paketkan APK debug
-  fw version                                  Tampilkan versi CLI`)
+  rupa doctor                                   Periksa kesiapan Go, Android SDK, NDK, dan adb
+  rupa init <dir> [--module=...] [--app-id=...] Buat kerangka aplikasi baru
+  rupa run android [pkg] [--abis=...]           Build, install, lalu jalankan di Android
+  rupa run desktop [pkg]                        Jalankan aplikasi di desktop
+  rupa run [pkg] --backend=android|desktop      Pilih backend dengan flag
+  rupa build android [pkg] [--abis=...]         Build APK debug untuk Android
+  rupa build desktop [pkg] [--out=...]          Kompilasi binary desktop
+  rupa version                                  Tampilkan versi CLI`)
 }

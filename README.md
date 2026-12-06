@@ -38,11 +38,25 @@ Membuat app Android dengan UI yang digambar sendiri oleh framework (bukan widget
 
 ```bash
 git clone <repo-url> gofw && cd gofw
-cp .env.example .env     # lalu isi path SDK/NDK sesuai mesin kamu
-make doctor              # cek semua prasyarat
-make desktop             # jalankan demo di desktop (iterasi cepat)
-make android             # build APK debug
-make install             # install & jalankan di perangkat
+cp .env.example .env
+```
+
+Di Windows PowerShell, gunakan CLI langsung. Makefile bersifat opsional:
+
+```powershell
+Copy-Item .env.example .env
+go run ./cmd/rupa doctor
+go run ./cmd/rupa run desktop
+go run ./cmd/rupa build android
+go run ./cmd/rupa run android
+```
+
+Untuk memasang CLI agar bisa dipanggil dari mana saja:
+
+```powershell
+go install ./cmd/rupa
+rupa doctor
+rupa run android
 ```
 
 ## Struktur proyek
@@ -52,7 +66,7 @@ core/       geometry, color, event, layout   (TANPA dependensi platform)
 render/     interface Renderer + implementasi GLES
 platform/   interface Window/Input + android/ dan desktop/
 widget/     Button, Label, Image, List, TextField
-cmd/fw/     CLI build tool (fw init | run | build)
+cmd/rupa/   CLI build tool (rupa init | doctor | run | build)
 examples/   app demo (todo, ...)
 docs/       dokumentasi arsitektur & ADR
 ```
