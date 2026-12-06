@@ -46,6 +46,7 @@ Di Windows PowerShell, gunakan CLI langsung. Makefile bersifat opsional:
 ```powershell
 Copy-Item .env.example .env
 go run ./cmd/rupa doctor
+go run ./examples/home
 go run ./cmd/rupa run desktop
 go run ./cmd/rupa build android
 go run ./cmd/rupa run android
