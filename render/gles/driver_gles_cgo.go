@@ -100,11 +100,15 @@ func (d *cgoDriver) Init() error {
 }
 
 func (d *cgoDriver) Viewport(width, height int) {
-	d.vpW = width
-	d.vpH = height
-	C.glViewport(0, 0, C.GLsizei(width), C.GLsizei(height))
+	d.ViewportScaled(width, height, width, height)
+}
+
+func (d *cgoDriver) ViewportScaled(physW, physH, logicalW, logicalH int) {
+	d.vpW = physW
+	d.vpH = physH
+	C.glViewport(0, 0, C.GLsizei(physW), C.GLsizei(physH))
 	C.glUseProgram(d.program)
-	C.glUniform2f(d.uViewport, C.GLfloat(width), C.GLfloat(height))
+	C.glUniform2f(d.uViewport, C.GLfloat(logicalW), C.GLfloat(logicalH))
 	C.glUniform1i(d.uTexture, 0)
 }
 

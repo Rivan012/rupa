@@ -9,14 +9,20 @@ import (
 	"github.com/Rivan012/rupa/render"
 )
 
+type scaledViewportDriver interface {
+	ViewportScaled(physW, physH, logicalW, logicalH int)
+}
+
 type Renderer struct {
-	driver    Driver
-	batcher   *render.BatchBuilder
-	clipStack []geometry.Rect
-	width     int
-	height    int
-	fontTex   render.ImageID
-	lastStats FrameStats
+	driver     Driver
+	batcher    *render.BatchBuilder
+	clipStack  []geometry.Rect
+	width      int
+	height     int
+	physWidth  int
+	physHeight int
+	fontTex    render.ImageID
+	lastStats  FrameStats
 }
 
 func NewRenderer() (*Renderer, error) {
@@ -56,11 +62,29 @@ func (r *Renderer) LastFrameStats() FrameStats {
 }
 
 func (r *Renderer) BeginFrame(w, h int) {
-	r.width = w
-	r.height = h
+	r.BeginFrameScaled(w, h, w, h)
+}
+
+func (r *Renderer) BeginFrameScaled(logicalW, logicalH, physW, physH int) {
+	if physW <= 0 || physH <= 0 {
+		physW = logicalW
+		physH = logicalH
+	}
+	r.width = logicalW
+	r.height = logicalH
+	r.physWidth = physW
+	r.physHeight = physH
 	r.batcher.Reset()
 	r.clipStack = r.clipStack[:0]
-	r.driver.Viewport(w, h)
+	if physW == logicalW && physH == logicalH {
+		r.driver.Viewport(logicalW, logicalH)
+		return
+	}
+	if sv, ok := r.driver.(scaledViewportDriver); ok {
+		sv.ViewportScaled(physW, physH, logicalW, logicalH)
+		return
+	}
+	r.driver.Viewport(logicalW, logicalH)
 }
 
 func (r *Renderer) Clear(c color.Color) {
@@ -219,18 +243,30 @@ func (r *Renderer) flush() {
 	r.batcher.Reset()
 }
 
-// toGLScissor converts top-left UI coordinates into bottom-left OpenGL scissor coordinates.
+// toGLScissor converts top-left UI coordinates into bottom-left physical OpenGL scissor coordinates.
 func (r *Renderer) toGLScissor(clip geometry.Rect) (x, y, w, h int) {
 	viewport := geometry.RectFromLTWH(0, 0, float64(r.width), float64(r.height))
 	clamped := clip.Intersect(viewport)
 	if clamped.IsEmpty() {
 		return 0, 0, 0, 0
 	}
-	left := int(math.Floor(clamped.Left))
-	top := int(math.Floor(clamped.Top))
-	right := int(math.Ceil(clamped.Right))
-	bottom := int(math.Ceil(clamped.Bottom))
-	return left, r.height - bottom, right - left, bottom - top
+	physW := r.physWidth
+	physH := r.physHeight
+	if physW <= 0 || physH <= 0 {
+		physW = r.width
+		physH = r.height
+	}
+	scaleX := 1.0
+	scaleY := 1.0
+	if physW > 0 && physH > 0 && r.width > 0 && r.height > 0 {
+		scaleX = float64(physW) / float64(r.width)
+		scaleY = float64(physH) / float64(r.height)
+	}
+	left := int(math.Floor(clamped.Left * scaleX))
+	top := int(math.Floor(clamped.Top * scaleY))
+	right := int(math.Ceil(clamped.Right * scaleX))
+	bottom := int(math.Ceil(clamped.Bottom * scaleY))
+	return left, physH - bottom, right - left, bottom - top
 }
 
 func (r *Renderer) strokeRoundPerimeter(rect geometry.Rect, radius, strokeWidth float64, c color.Color) {

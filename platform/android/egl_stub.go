@@ -7,6 +7,8 @@ type eglSurface interface {
 	SwapBuffers()
 	DestroySurfaceOnly()
 	Destroy()
+	ContextGen() uint64
+	IsSurfaceReady() bool
 }
 
 type stubEGLSurface struct{}
@@ -19,3 +21,5 @@ func (s *stubEGLSurface) Init(nativeWindow uintptr) error { return nil }
 func (s *stubEGLSurface) SwapBuffers()                    {}
 func (s *stubEGLSurface) DestroySurfaceOnly()             {}
 func (s *stubEGLSurface) Destroy()                        {}
+func (s *stubEGLSurface) ContextGen() uint64              { return 0 }
+func (s *stubEGLSurface) IsSurfaceReady() bool            { return false }

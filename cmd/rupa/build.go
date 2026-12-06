@@ -30,13 +30,18 @@ func runBuild(cfg envConfig, args []string) int {
 	fs := flag.NewFlagSet("build", flag.ContinueOnError)
 	abis := fs.String("abis", cfg.ABIs, "Comma-separated Android ABIs")
 	outPath := fs.String("out", "", "Output binary or APK path")
-	pkgPath := fs.String("pkg", "./examples/todo", "Target Go package to build")
+	pkgPath := fs.String("pkg", "./examples/todo", "Target Go package to build (or 'all')")
+	appID := fs.String("app-id", cfg.AppID, "Override Android application ID")
+	appName := fs.String("name", cfg.AppName, "Override Android application label")
 	dryRun := fs.Bool("dry-run", false, "Print resolved build steps without invoking compilers")
 
 	ordered := reorderFlags(args, map[string]bool{"dry-run": true})
 	if err := fs.Parse(ordered); err != nil {
 		return 2
 	}
+
+	cfg.AppID = *appID
+	cfg.AppName = *appName
 
 	target := "desktop"
 	rest := fs.Args()
@@ -50,11 +55,37 @@ func runBuild(cfg envConfig, args []string) int {
 		*pkgPath = rest[0]
 	}
 
+	if strings.EqualFold(strings.TrimSpace(*pkgPath), "all") {
+		pkgs := discoverExamplePackages()
+		if len(pkgs) == 0 {
+			fmt.Fprintln(os.Stderr, "tidak ada paket contoh yang ditemukan di ./examples/")
+			return 1
+		}
+		for _, p := range pkgs {
+			switch target {
+			case "desktop":
+				if code := buildDesktop(p, "", *dryRun); code != 0 {
+					return code
+				}
+			case "android":
+				outAPK := filepath.Join("build", filepath.Base(p)+"-debug.apk")
+				if code := buildAndroid(cfg, p, *abis, outAPK, *dryRun); code != 0 {
+					return code
+				}
+			default:
+				fmt.Fprintf(os.Stderr, "target build tidak dikenal: %s (gunakan desktop atau android)\n", target)
+				return 2
+			}
+		}
+		return 0
+	}
+
+	resolved := resolvePackageTarget(*pkgPath)
 	switch target {
 	case "desktop":
-		return buildDesktop(*pkgPath, *outPath, *dryRun)
+		return buildDesktop(resolved, *outPath, *dryRun)
 	case "android":
-		return buildAndroid(cfg, *pkgPath, *abis, *outPath, *dryRun)
+		return buildAndroid(cfg, resolved, *abis, *outPath, *dryRun)
 	default:
 		fmt.Fprintf(os.Stderr, "target build tidak dikenal: %s (gunakan desktop atau android)\n", target)
 		return 2
@@ -178,28 +209,67 @@ func buildAndroid(cfg envConfig, pkgPath, abisCSV, outAPK string, dryRun bool) i
 func packageAPK(cfg envConfig, stageDir, manifestPath string, soFiles []string, outAPK string) error {
 	buildTools := latestBuildToolsDir(cfg.AndroidHome)
 	androidJar := filepath.Join(cfg.AndroidHome, "platforms", "android-"+cfg.CompileSDK, "android.jar")
-	aapt2 := toolBinary(buildTools, "aapt2")
+	aapt2 := findBuildTool(buildTools, "aapt2")
+	zipalign := findBuildTool(buildTools, "zipalign")
+	apksigner := findBuildTool(buildTools, "apksigner")
 
-	unsignedAPK := filepath.Join(stageDir, "unsigned.apk")
-	if buildTools != "" && fileExists(aapt2) && fileExists(androidJar) {
-		cmd := exec.Command(aapt2, "link",
-			"-o", unsignedAPK,
-			"-I", androidJar,
-			"--manifest", manifestPath,
-		)
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("aapt2 link: %w", err)
-		}
-		if err := appendLibsToZip(unsignedAPK, stageDir, soFiles, outAPK); err != nil {
-			return err
-		}
-		return nil
+	if buildTools == "" || !fileExists(aapt2) || !fileExists(androidJar) {
+		return fmt.Errorf("Android SDK build-tools / platforms/android-%s belum ditemukan di %q (shared library .so sudah selesai dibuild di %s)",
+			cfg.CompileSDK, cfg.AndroidHome, filepath.Join(stageDir, "lib"))
+	}
+	if !fileExists(zipalign) || !fileExists(apksigner) {
+		return fmt.Errorf("zipalign atau apksigner tidak ditemukan di %q", buildTools)
 	}
 
-	return fmt.Errorf("Android SDK build-tools / platforms/android-%s belum ditemukan di %q (shared library .so sudah selesai dibuild di %s)",
-		cfg.CompileSDK, cfg.AndroidHome, filepath.Join(stageDir, "lib"))
+	unsignedAPK := filepath.Join(stageDir, "unsigned.apk")
+	linkCmd := exec.Command(aapt2, "link",
+		"-o", unsignedAPK,
+		"-I", androidJar,
+		"--manifest", manifestPath,
+	)
+	linkCmd.Stdout = os.Stdout
+	linkCmd.Stderr = os.Stderr
+	if err := linkCmd.Run(); err != nil {
+		return fmt.Errorf("aapt2 link: %w", err)
+	}
+
+	unalignedAPK := filepath.Join(stageDir, "unaligned.apk")
+	if err := appendLibsToZip(unsignedAPK, stageDir, soFiles, unalignedAPK); err != nil {
+		return err
+	}
+
+	alignedAPK := filepath.Join(stageDir, "aligned.apk")
+	alignCmd := exec.Command(zipalign, "-f", "-p", "4", unalignedAPK, alignedAPK)
+	alignCmd.Stdout = os.Stdout
+	alignCmd.Stderr = os.Stderr
+	if err := alignCmd.Run(); err != nil {
+		return fmt.Errorf("zipalign: %w", err)
+	}
+
+	ksPath, ksPass, ksAlias, keyPass, err := ensureSigningConfig(cfg)
+	if err != nil {
+		return fmt.Errorf("signing config: %w", err)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(outAPK), 0o755); err != nil {
+		return err
+	}
+	signArgs := []string{
+		"sign",
+		"--ks", ksPath,
+		"--ks-pass", "pass:" + ksPass,
+		"--ks-key-alias", ksAlias,
+		"--key-pass", "pass:" + keyPass,
+		"--out", outAPK,
+		alignedAPK,
+	}
+	signCmd := runBatchOrExec(apksigner, signArgs, sanitizedJavaEnv())
+	signCmd.Stdout = os.Stdout
+	signCmd.Stderr = os.Stderr
+	if err := signCmd.Run(); err != nil {
+		return fmt.Errorf("apksigner: %w", err)
+	}
+	return nil
 }
 
 func appendLibsToZip(baseAPK, stageDir string, soFiles []string, dstAPK string) error {
@@ -249,7 +319,7 @@ func appendLibsToZip(baseAPK, stageDir string, soFiles []string, dstAPK string) 
 		zipName := filepath.ToSlash(rel)
 		hdr := &zip.FileHeader{
 			Name:   zipName,
-			Method: zip.Deflate,
+			Method: zip.Store,
 		}
 		w, err := zw.CreateHeader(hdr)
 		if err != nil {
@@ -293,11 +363,76 @@ func latestBuildToolsDir(sdkHome string) string {
 	return filepath.Join(root, names[len(names)-1])
 }
 
-func toolBinary(dir, name string) string {
-	if runtime.GOOS == "windows" {
-		return filepath.Join(dir, name+".exe")
+func findBuildTool(dir, name string) string {
+	if dir == "" {
+		return ""
 	}
-	return filepath.Join(dir, name)
+	candidates := []string{name}
+	if runtime.GOOS == "windows" {
+		candidates = []string{name + ".exe", name + ".bat", name}
+	}
+	for _, cand := range candidates {
+		p := filepath.Join(dir, cand)
+		if fileExists(p) {
+			return p
+		}
+	}
+	return filepath.Join(dir, candidates[0])
+}
+
+func sanitizedJavaEnv() []string {
+	env := os.Environ()
+	out := make([]string, 0, len(env))
+	for _, kv := range env {
+		if strings.HasPrefix(kv, "JAVA_HOME=") {
+			val := strings.TrimPrefix(kv, "JAVA_HOME=")
+			if !dirExists(val) {
+				continue
+			}
+		}
+		out = append(out, kv)
+	}
+	return out
+}
+
+func ensureSigningConfig(cfg envConfig) (keystorePath, storePass, alias, keyPass string, err error) {
+	if cfg.KeystorePath != "" && fileExists(cfg.KeystorePath) &&
+		cfg.KeystorePassword != "" && cfg.KeyAlias != "" && cfg.KeyPassword != "" {
+		return cfg.KeystorePath, cfg.KeystorePassword, cfg.KeyAlias, cfg.KeyPassword, nil
+	}
+
+	debugKS := filepath.Join("keys", "debug.keystore")
+	const (
+		debugPass  = "android"
+		debugAlias = "androiddebugkey"
+	)
+	if !fileExists(debugKS) {
+		keytool := findKeytool(cfg)
+		if keytool == "" {
+			return "", "", "", "", fmt.Errorf("keytool tidak ditemukan di PATH atau JAVA_HOME; pasang JDK 17 terlebih dahulu")
+		}
+		if mkErr := os.MkdirAll(filepath.Dir(debugKS), 0o755); mkErr != nil {
+			return "", "", "", "", mkErr
+		}
+		cmd := exec.Command(keytool,
+			"-genkeypair", "-v",
+			"-keystore", debugKS,
+			"-storepass", debugPass,
+			"-alias", debugAlias,
+			"-keypass", debugPass,
+			"-keyalg", "RSA",
+			"-keysize", "2048",
+			"-validity", "10000",
+			"-dname", "CN=Android Debug,O=Android,C=US",
+		)
+		cmd.Env = sanitizedJavaEnv()
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if runErr := cmd.Run(); runErr != nil {
+			return "", "", "", "", fmt.Errorf("gagal membuat debug keystore dengan keytool: %w", runErr)
+		}
+	}
+	return debugKS, debugPass, debugAlias, debugPass, nil
 }
 
 func fileExists(path string) bool {
@@ -328,10 +463,12 @@ func renderAndroidManifest(cfg envConfig) string {
 
     <application
         android:label="%s"
-        android:hasCode="false">
+        android:hasCode="false"
+        android:extractNativeLibs="true">
         <activity
             android:name="android.app.NativeActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="true">
             <meta-data android:name="android.app.lib_name" android:value="gofw" />
             <intent-filter>

@@ -10,7 +10,19 @@ import (
 
 type spyDriver struct {
 	stubDriver
-	scissors [][4]int
+	scissors     [][4]int
+	scaledCalls  [][4]int
+	viewportSize [2]int
+}
+
+func (s *spyDriver) Viewport(width, height int) {
+	s.stubDriver.Viewport(width, height)
+	s.viewportSize = [2]int{width, height}
+}
+
+func (s *spyDriver) ViewportScaled(physW, physH, logicalW, logicalH int) {
+	s.scaledCalls = append(s.scaledCalls, [4]int{physW, physH, logicalW, logicalH})
+	s.viewportSize = [2]int{physW, physH}
 }
 
 func (s *spyDriver) EnableScissor(x, y, w, h int) {
@@ -50,5 +62,32 @@ func TestBatchCoalescingAndClipFlip(t *testing.T) {
 	wantScissor := [4]int{30, 180, 170, 70}
 	if spy.scissors[0] != wantScissor {
 		t.Fatalf("got GL scissor %v, want %v", spy.scissors[0], wantScissor)
+	}
+}
+
+func TestScaledScissorFlip(t *testing.T) {
+	spy := &spyDriver{}
+	r, err := NewRendererWithDriver(spy)
+	if err != nil {
+		t.Fatalf("NewRendererWithDriver failed: %v", err)
+	}
+	defer r.Destroy()
+
+	r.BeginFrameScaled(450, 800, 900, 1600)
+	r.PushClip(geometry.RectFromLTWH(10, 20, 100, 50))
+	r.FillRect(geometry.RectFromLTWH(15, 25, 40, 20), color.Red)
+	r.PopClip()
+	r.EndFrame()
+
+	if len(spy.scaledCalls) != 1 || spy.scaledCalls[0] != [4]int{900, 1600, 450, 800} {
+		t.Fatalf("expected scaled viewport call {900, 1600, 450, 800}, got %v", spy.scaledCalls)
+	}
+	if len(spy.scissors) != 1 {
+		t.Fatalf("expected 1 scissor activation, got %d", len(spy.scissors))
+	}
+	// Logical (10,20)-(110,70) at 2x -> physical (20,40)-(220,140), GL bottom Y = 1600 - 140 = 1460.
+	wantScissor := [4]int{20, 1460, 200, 100}
+	if spy.scissors[0] != wantScissor {
+		t.Fatalf("got scaled GL scissor %v, want %v", spy.scissors[0], wantScissor)
 	}
 }

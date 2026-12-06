@@ -5,17 +5,25 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 )
 
 func runApp(cfg envConfig, args []string) int {
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	backend := fs.String("backend", cfg.DevBackend, "Target backend: desktop or android")
 	abis := fs.String("abis", cfg.ABIs, "Android ABIs when running on android backend")
+	device := fs.String("device", cfg.ADBDevice, "Target ADB device serial")
+	appID := fs.String("app-id", cfg.AppID, "Override Android application ID")
+	appName := fs.String("name", cfg.AppName, "Override Android application label")
 
 	ordered := reorderFlags(args, map[string]bool{})
 	if err := fs.Parse(ordered); err != nil {
 		return 2
 	}
+
+	cfg.ADBDevice = *device
+	cfg.AppID = *appID
+	cfg.AppName = *appName
 
 	pkgPath := "./examples/todo"
 	positional := fs.Args()
@@ -26,6 +34,7 @@ func runApp(cfg envConfig, args []string) int {
 	if len(positional) > 0 {
 		pkgPath = positional[0]
 	}
+	pkgPath = resolvePackageTarget(pkgPath)
 
 	switch *backend {
 	case "desktop":
@@ -40,22 +49,29 @@ func runApp(cfg envConfig, args []string) int {
 		return 0
 
 	case "android":
-		apkPath := "build/app-debug.apk"
+		apkPath := filepath.Join("build", "app-debug.apk")
+		if pkgPath != "./examples/todo" {
+			apkPath = filepath.Join("build", filepath.Base(pkgPath)+"-debug.apk")
+		}
 		if code := buildAndroid(cfg, pkgPath, *abis, apkPath, false); code != 0 {
 			return code
 		}
-		adbArgs := []string{}
-		if cfg.ADBDevice != "" {
-			adbArgs = append(adbArgs, "-s", cfg.ADBDevice)
+		adbBin := findADB(cfg)
+		serial, err := resolveADBDevice(cfg, adbBin)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "%v\n", err)
+			return 1
 		}
-		installCmd := exec.Command("adb", append(adbArgs, "install", "-r", apkPath)...)
+		adbArgs := []string{"-s", serial}
+		installCmd := exec.Command(adbBin, append(adbArgs, "install", "-r", apkPath)...)
 		installCmd.Stdout = os.Stdout
 		installCmd.Stderr = os.Stderr
 		if err := installCmd.Run(); err != nil {
 			fmt.Fprintf(os.Stderr, "adb install gagal: %v\n", err)
 			return 1
 		}
-		launchCmd := exec.Command("adb", append(adbArgs, "shell", "monkey", "-p", cfg.AppID, "-c", "android.intent.category.LAUNCHER", "1")...)
+		_ = exec.Command(adbBin, append(adbArgs, "shell", "am", "force-stop", cfg.AppID)...).Run()
+		launchCmd := exec.Command(adbBin, append(adbArgs, "shell", "am", "start", "-n", cfg.AppID+"/android.app.NativeActivity")...)
 		launchCmd.Stdout = os.Stdout
 		launchCmd.Stderr = os.Stderr
 		if err := launchCmd.Run(); err != nil {

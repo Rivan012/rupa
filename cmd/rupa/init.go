@@ -33,22 +33,41 @@ func runInit(args []string) int {
 		return 1
 	}
 
-	goModContent := fmt.Sprintf("module %s\n\ngo 1.22\n\nrequire github.com/Rivan012/rupa v0.0.0\n", mod)
+	goModContent := fmt.Sprintf("module %s\n\ngo 1.22\n\nrequire github.com/Rivan012/rupa v0.1.0\n", mod)
 	envContent := fmt.Sprintf("APP_ID=%s\nAPP_NAME=%s\nDEV_BACKEND=desktop\nANDROID_ABIS=arm64-v8a,x86_64\n", *appID, appName)
-	mainGoContent := `package main
+	appGoContent := `package main
 
 import (
 	"fmt"
 
 	"github.com/Rivan012/rupa/core/geometry"
-	"github.com/Rivan012/rupa/platform"
-	"github.com/Rivan012/rupa/platform/desktop"
-	"github.com/Rivan012/rupa/render/gles"
 	"github.com/Rivan012/rupa/widget"
 )
 
+func buildAppRoot() *widget.Root {
+	count := 0
+	label := widget.NewTitleLabel("Klik: 0")
+	btn := widget.NewButton("Tambah", func() {
+		count++
+		label.Text = fmt.Sprintf("Klik: %d", count)
+	})
+
+	col := widget.NewColumn(12, widget.Fixed(label), widget.Fixed(btn))
+	return widget.NewRoot(widget.NewCenter(widget.NewPadding(geometry.InsetsAll(24), col)))
+}
+`
+	mainGoContent := fmt.Sprintf(`//go:build !android
+
+package main
+
+import (
+	"github.com/Rivan012/rupa/platform"
+	"github.com/Rivan012/rupa/platform/desktop"
+	"github.com/Rivan012/rupa/render/gles"
+)
+
 func main() {
-	win, err := desktop.NewWindow(platform.DefaultWindowConfig("gofw App"))
+	win, err := desktop.NewWindow(platform.DefaultWindowConfig(%q))
 	if err != nil {
 		panic(err)
 	}
@@ -60,22 +79,17 @@ func main() {
 	}
 	defer renderer.Destroy()
 
-	count := 0
-	label := widget.NewTitleLabel("Klik: 0")
-	btn := widget.NewButton("Tambah", func() {
-		count++
-		label.Text = fmt.Sprintf("Klik: %d", count)
-	})
-
-	col := widget.NewColumn(12, widget.Fixed(label), widget.Fixed(btn))
-	root := widget.NewRoot(widget.NewPadding(geometry.InsetsAll(24), col))
+	root := buildAppRoot()
+	input := platform.NewInput()
 
 	for !win.ShouldClose() {
+		input.BeginFrame()
 		win.PollEvents()
 	drain:
 		for {
 			select {
 			case ev := <-win.Events():
+				input.HandleEvent(ev)
 				root.DispatchEvent(ev)
 			default:
 				break drain
@@ -90,12 +104,93 @@ func main() {
 		win.SwapBuffers()
 	}
 }
+`, appName)
+
+	mainAndroidContent := `//go:build android
+
+package main
+
+import (
+	"github.com/Rivan012/rupa/platform"
+	"github.com/Rivan012/rupa/platform/android"
+	"github.com/Rivan012/rupa/render/gles"
+)
+
+func init() {
+	android.RegisterApp(runAndroid)
+}
+
+func main() {}
+
+func runAndroid(win *android.Window) {
+	root := buildAppRoot()
+	root.OnFocusKeyboard = func(want bool) {
+		if want {
+			win.ShowKeyboard()
+		} else {
+			win.HideKeyboard()
+		}
+	}
+
+	input := platform.NewInput()
+	var renderer *gles.Renderer
+	var rendererGen uint64
+	defer func() {
+		if renderer != nil {
+			renderer.Destroy()
+		}
+	}()
+
+	for !win.ShouldClose() {
+		input.BeginFrame()
+		win.PollEvents()
+	drain:
+		for {
+			select {
+			case ev := <-win.Events():
+				input.HandleEvent(ev)
+				root.DispatchEvent(ev)
+			default:
+				break drain
+			}
+		}
+
+		if !win.HasSurface() || !win.IsActive() {
+			continue
+		}
+
+		gen := win.ContextGen()
+		if renderer == nil || rendererGen != gen {
+			if renderer != nil {
+				renderer.Destroy()
+				renderer = nil
+			}
+			var err error
+			renderer, err = gles.NewRenderer()
+			if err != nil {
+				android.LogError("gles.NewRenderer failed: %v", err)
+				continue
+			}
+			rendererGen = gen
+		}
+
+		physW, physH, _ := win.Size()
+		logicalW, logicalH := win.LogicalSize()
+		root.Layout(float64(logicalW), float64(logicalH))
+		renderer.BeginFrameScaled(logicalW, logicalH, physW, physH)
+		root.Paint(renderer)
+		renderer.EndFrame()
+		win.SwapBuffers()
+	}
+}
 `
 
 	files := map[string]string{
-		filepath.Join(targetDir, "go.mod"):  goModContent,
-		filepath.Join(targetDir, ".env"):    envContent,
-		filepath.Join(targetDir, "main.go"): mainGoContent,
+		filepath.Join(targetDir, "go.mod"):          goModContent,
+		filepath.Join(targetDir, ".env"):            envContent,
+		filepath.Join(targetDir, "app.go"):          appGoContent,
+		filepath.Join(targetDir, "main.go"):         mainGoContent,
+		filepath.Join(targetDir, "main_android.go"): mainAndroidContent,
 	}
 	for path, body := range files {
 		if _, err := os.Stat(path); err == nil {

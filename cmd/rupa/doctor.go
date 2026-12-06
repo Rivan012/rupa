@@ -40,11 +40,47 @@ func runDoctor(cfg envConfig) int {
 		failures++
 	}
 
-	if out, err := exec.Command("adb", "version").CombinedOutput(); err == nil {
+	adbBin := findADB(cfg)
+	if out, err := exec.Command(adbBin, "version").CombinedOutput(); err == nil {
 		firstLine := strings.SplitN(strings.TrimSpace(string(out)), "\n", 2)[0]
 		fmt.Printf("  [OK] adb: %s\n", firstLine)
+		if devices, devErr := listADBDevices(adbBin); devErr == nil {
+			online := 0
+			for _, d := range devices {
+				if d.State == "device" {
+					online++
+				}
+			}
+			fmt.Printf("  [OK] Perangkat Android online: %d\n", online)
+		}
 	} else {
-		fmt.Println("  [WARN] adb tidak ditemukan di PATH")
+		fmt.Println("  [WARN] adb tidak ditemukan di PATH atau platform-tools")
+	}
+
+	buildTools := latestBuildToolsDir(cfg.AndroidHome)
+	if buildTools != "" && fileExists(findBuildTool(buildTools, "aapt2")) && fileExists(findBuildTool(buildTools, "zipalign")) && fileExists(findBuildTool(buildTools, "apksigner")) {
+		fmt.Printf("  [OK] build-tools (aapt2, zipalign, apksigner): %s\n", buildTools)
+	} else {
+		fmt.Printf("  [WARN] aapt2/zipalign/apksigner tidak lengkap di %s\n", cfg.AndroidHome)
+		failures++
+	}
+
+	if sdkMgr := findSDKManager(cfg); sdkMgr != "" {
+		fmt.Printf("  [OK] sdkmanager: %s\n", sdkMgr)
+	} else {
+		fmt.Println("  [INFO] sdkmanager tidak ditemukan (hanya dibutuhkan untuk `rupa setup` mengunduh komponen SDK)")
+	}
+
+	if kt := findKeytool(cfg); kt != "" {
+		fmt.Printf("  [OK] keytool: %s\n", kt)
+	} else {
+		fmt.Println("  [WARN] keytool tidak ditemukan di PATH atau JAVA_HOME (dibutuhkan untuk auto debug keystore)")
+	}
+
+	if fileExists(filepath.Join("keys", "debug.keystore")) {
+		fmt.Println("  [OK] Debug keystore: keys/debug.keystore")
+	} else {
+		fmt.Println("  [INFO] Debug keystore belum dibuat (akan dibuat otomatis oleh `rupa setup` / `rupa build android`)")
 	}
 
 	if failures > 0 {

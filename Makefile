@@ -1,29 +1,31 @@
-include .env
+-include .env
 export
 
-.PHONY: doctor desktop android install logs clean test
+.PHONY: setup doctor devices desktop android install logs clean test
+
+setup:
+	go run ./cmd/rupa setup
 
 doctor:
-	@go version
-	@test -d "$(ANDROID_HOME)" && echo "SDK ok" || echo "ANDROID_HOME tidak valid"
-	@test -d "$(ANDROID_NDK_HOME)" && echo "NDK ok" || echo "ANDROID_NDK_HOME tidak valid"
-	@adb devices
+	go run ./cmd/rupa doctor
+
+devices:
+	go run ./cmd/rupa devices
 
 desktop:
-	go run ./examples/todo
+	go run ./cmd/rupa run desktop
 
 android:
-	go run ./cmd/rupa build android --abis=$(ANDROID_ABIS)
+	go run ./cmd/rupa build android
 
-install: android
-	adb $(if $(ADB_DEVICE),-s $(ADB_DEVICE),) install -r build/app-debug.apk
-	adb shell monkey -p $(APP_ID) 1
+install:
+	go run ./cmd/rupa run android
 
 logs:
-	adb logcat -s gofw:V GoLog:V
+	go run ./cmd/rupa logs
 
 test:
-	go test ./core/... ./widget/...
+	go run ./cmd/rupa test
 
 clean:
-	rm -rf build dist
+	go run ./cmd/rupa clean

@@ -1,6 +1,7 @@
 package android
 
 import (
+	"math"
 	"sync"
 
 	"github.com/Rivan012/rupa/core/event"
@@ -25,8 +26,12 @@ type Window struct {
 	width       int
 	height      int
 	dpi         float32
+	hasSurface  bool
+	active      bool
 	shouldClose bool
 	keyboardOn  bool
+	poller      func()
+	keyboardFn  func(show bool)
 	lastPos     map[int64]geometry.Offset
 }
 
@@ -58,11 +63,58 @@ func (w *Window) Size() (width, height int, dpi float32) {
 	return w.width, w.height, w.dpi
 }
 
+func (w *Window) LogicalSize() (width, height int) {
+	w.mu.RLock()
+	pw, ph, dpi := w.width, w.height, w.dpi
+	w.mu.RUnlock()
+	if dpi <= 0 {
+		dpi = 1
+	}
+	lw := int(math.Round(float64(pw) / float64(dpi)))
+	lh := int(math.Round(float64(ph) / float64(dpi)))
+	if lw < 1 {
+		lw = 1
+	}
+	if lh < 1 {
+		lh = 1
+	}
+	return lw, lh
+}
+
+func (w *Window) HasSurface() bool {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	return w.hasSurface
+}
+
+func (w *Window) IsActive() bool {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	return w.active
+}
+
+func (w *Window) SetActive(active bool) {
+	w.mu.Lock()
+	w.active = active
+	w.mu.Unlock()
+}
+
+func (w *Window) ContextGen() uint64 {
+	return w.surface.ContextGen()
+}
+
 func (w *Window) SwapBuffers() {
 	w.surface.SwapBuffers()
 }
 
-func (w *Window) PollEvents() {}
+func (w *Window) PollEvents() {
+	w.mu.RLock()
+	poller := w.poller
+	w.mu.RUnlock()
+	if poller != nil {
+		poller()
+	}
+}
 
 func (w *Window) ShouldClose() bool {
 	w.mu.RLock()
@@ -78,6 +130,9 @@ func (w *Window) RequestClose() {
 
 func (w *Window) Close() error {
 	w.RequestClose()
+	w.mu.Lock()
+	w.hasSurface = false
+	w.mu.Unlock()
 	w.surface.Destroy()
 	return nil
 }
@@ -85,13 +140,21 @@ func (w *Window) Close() error {
 func (w *Window) ShowKeyboard() {
 	w.mu.Lock()
 	w.keyboardOn = true
+	fn := w.keyboardFn
 	w.mu.Unlock()
+	if fn != nil {
+		fn(true)
+	}
 }
 
 func (w *Window) HideKeyboard() {
 	w.mu.Lock()
 	w.keyboardOn = false
+	fn := w.keyboardFn
 	w.mu.Unlock()
+	if fn != nil {
+		fn(false)
+	}
 }
 
 func (w *Window) IsKeyboardVisible() bool {
@@ -105,6 +168,9 @@ func (w *Window) OnSurfaceCreated(nativeWindow uintptr, width, height int, dpi f
 	if err := w.surface.Init(nativeWindow); err != nil {
 		return err
 	}
+	w.mu.Lock()
+	w.hasSurface = true
+	w.mu.Unlock()
 	w.OnSurfaceChanged(width, height, dpi)
 	return nil
 }
@@ -119,14 +185,18 @@ func (w *Window) OnSurfaceChanged(width, height int, dpi float32) {
 	w.dpi = dpi
 	w.mu.Unlock()
 
+	lw, lh := w.LogicalSize()
 	w.enqueue(event.NewViewportResizeEvent(
-		geometry.Sz(float64(width), float64(height)),
+		geometry.Sz(float64(lw), float64(lh)),
 		float64(dpi),
 		0,
 	))
 }
 
 func (w *Window) OnSurfaceDestroyed() {
+	w.mu.Lock()
+	w.hasSurface = false
+	w.mu.Unlock()
 	w.surface.DestroySurfaceOnly()
 }
 
@@ -171,6 +241,13 @@ func (w *Window) OnTouch(action TouchAction, pointerID int64, x, y, pressure flo
 	if hadPrev {
 		ev.Delta = pos.Sub(prev)
 	}
+	w.enqueue(ev)
+}
+
+func (w *Window) OnScroll(pointerID int64, x, y, dx, dy float64, timestampNano int64) {
+	ev := event.NewPointerEvent(event.PointerScroll, pointerID, geometry.Pt(x, y), timestampNano)
+	ev.Kind = event.PointerMouse
+	ev.Delta = geometry.Pt(dx, dy)
 	w.enqueue(ev)
 }
 
