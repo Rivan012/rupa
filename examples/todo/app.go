@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/USERNAME/gofw/core/geometry"
-	"github.com/USERNAME/gofw/core/layout"
-	"github.com/USERNAME/gofw/widget"
+	"github.com/Rivan012/rupa/core/geometry"
+	"github.com/Rivan012/rupa/core/layout"
+	"github.com/Rivan012/rupa/widget"
 )
 
 type FilterMode uint8

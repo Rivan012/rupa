@@ -1,6 +1,6 @@
 package gles
 
-import "github.com/USERNAME/gofw/render"
+import "github.com/Rivan012/rupa/render"
 
 type FrameStats struct {
 	DrawCalls int

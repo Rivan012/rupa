@@ -3,8 +3,8 @@ package platform
 import (
 	"testing"
 
-	"github.com/USERNAME/gofw/core/event"
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/event"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 func TestInputStateTracking(t *testing.T) {

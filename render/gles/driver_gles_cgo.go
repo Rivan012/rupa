@@ -25,7 +25,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	"github.com/USERNAME/gofw/render"
+	"github.com/Rivan012/rupa/render"
 )
 
 const vertexStrideBytes = 9 * 4

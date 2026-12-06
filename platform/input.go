@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"github.com/USERNAME/gofw/core/event"
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/event"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 // Input aggregates per-frame pointer and keyboard state from an event stream.

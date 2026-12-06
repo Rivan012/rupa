@@ -1,11 +1,11 @@
 package widget
 
 import (
-	"github.com/USERNAME/gofw/core/color"
-	"github.com/USERNAME/gofw/core/event"
-	"github.com/USERNAME/gofw/core/geometry"
-	"github.com/USERNAME/gofw/core/layout"
-	"github.com/USERNAME/gofw/render"
+	"github.com/Rivan012/rupa/core/color"
+	"github.com/Rivan012/rupa/core/event"
+	"github.com/Rivan012/rupa/core/geometry"
+	"github.com/Rivan012/rupa/core/layout"
+	"github.com/Rivan012/rupa/render"
 )
 
 type Widget interface {

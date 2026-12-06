@@ -3,9 +3,9 @@ package android
 import (
 	"sync"
 
-	"github.com/USERNAME/gofw/core/event"
-	"github.com/USERNAME/gofw/core/geometry"
-	"github.com/USERNAME/gofw/platform"
+	"github.com/Rivan012/rupa/core/event"
+	"github.com/Rivan012/rupa/core/geometry"
+	"github.com/Rivan012/rupa/platform"
 )
 
 type TouchAction uint8

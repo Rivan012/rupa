@@ -3,9 +3,9 @@ package gles
 import (
 	"testing"
 
-	"github.com/USERNAME/gofw/core/color"
-	"github.com/USERNAME/gofw/core/geometry"
-	"github.com/USERNAME/gofw/render"
+	"github.com/Rivan012/rupa/core/color"
+	"github.com/Rivan012/rupa/core/geometry"
+	"github.com/Rivan012/rupa/render"
 )
 
 type spyDriver struct {

@@ -1,6 +1,6 @@
 package gles
 
-import "github.com/USERNAME/gofw/core/geometry"
+import "github.com/Rivan012/rupa/core/geometry"
 
 const (
 	atlasCols    = 16

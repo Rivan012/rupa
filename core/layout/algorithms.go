@@ -3,7 +3,7 @@ package layout
 import (
 	"math"
 
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 type ConstrainedBox struct {

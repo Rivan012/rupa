@@ -1,6 +1,6 @@
 package widget
 
-import "github.com/USERNAME/gofw/core/color"
+import "github.com/Rivan012/rupa/core/color"
 
 type Theme struct {
 	Background     color.Color

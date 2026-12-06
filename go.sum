@@ -1,0 +1,8 @@
+golang.org/x/exp/shiny v0.0.0-20261113113407-e3970619a1a4 h1:T2f2ulpKYe5ymGYUcrmSb8xEBj8gFEyzYOUBlz5IKH4=
+golang.org/x/exp/shiny v0.0.0-20261113113407-e3970619a1a4/go.mod h1:ZdXIpWF4Owq+1g/S4uCKu+fMhV3xxPseTF4wQNeKtgM=
+golang.org/x/image v0.48.0 h1:1AvuPcuoOTJpA7s4VZ5umrb90T3So0rkB/bSGmxkxik=
+golang.org/x/image v0.48.0/go.mod h1:mmtg64iqJKGqEgy+r13dfybl85tmxUd2lMnmaiSdWYY=
+golang.org/x/mobile v0.0.0-20261202152028-1141fba19917 h1:iHPKNhyhIkhaJq2LJrBUuPNCvtQaOUsz4KS8jHn+2xw=
+golang.org/x/mobile v0.0.0-20261202152028-1141fba19917/go.mod h1:1CQzXnNaNFpaGQOu1QBn5fRZ42ceIiowGw2aQ0I36G4=
+golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
+golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=

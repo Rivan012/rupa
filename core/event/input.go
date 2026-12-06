@@ -1,6 +1,6 @@
 package event
 
-import "github.com/USERNAME/gofw/core/geometry"
+import "github.com/Rivan012/rupa/core/geometry"
 
 const (
 	PointerDown   Type = "pointer.down"

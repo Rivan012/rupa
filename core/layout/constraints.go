@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 // BoxConstraints defines inclusive [MinWidth, MaxWidth] and [MinHeight, MaxHeight] bounds.

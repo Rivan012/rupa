@@ -1,6 +1,6 @@
 package platform
 
-import "github.com/USERNAME/gofw/core/event"
+import "github.com/Rivan012/rupa/core/event"
 
 type Backend string
 

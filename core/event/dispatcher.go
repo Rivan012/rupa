@@ -3,7 +3,7 @@ package event
 import (
 	"sync"
 
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 type Handler func(e Event)

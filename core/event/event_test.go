@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 type mockNode struct {

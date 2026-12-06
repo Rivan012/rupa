@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/USERNAME/gofw/core/geometry"
-	"github.com/USERNAME/gofw/platform"
-	"github.com/USERNAME/gofw/platform/desktop"
-	"github.com/USERNAME/gofw/render"
-	"github.com/USERNAME/gofw/render/gles"
+	"github.com/Rivan012/rupa/core/geometry"
+	"github.com/Rivan012/rupa/platform"
+	"github.com/Rivan012/rupa/platform/desktop"
+	"github.com/Rivan012/rupa/render"
+	"github.com/Rivan012/rupa/render/gles"
 )
 
 func main() {

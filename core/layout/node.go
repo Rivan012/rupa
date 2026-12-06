@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/USERNAME/gofw/core/geometry"
+import "github.com/Rivan012/rupa/core/geometry"
 
 type Box interface {
 	Layout(constraints BoxConstraints) geometry.Size

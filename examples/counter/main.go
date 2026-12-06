@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/USERNAME/gofw/core/geometry"
-	"github.com/USERNAME/gofw/platform"
-	"github.com/USERNAME/gofw/platform/desktop"
-	"github.com/USERNAME/gofw/render/gles"
-	"github.com/USERNAME/gofw/widget"
+	"github.com/Rivan012/rupa/core/geometry"
+	"github.com/Rivan012/rupa/platform"
+	"github.com/Rivan012/rupa/platform/desktop"
+	"github.com/Rivan012/rupa/render/gles"
+	"github.com/Rivan012/rupa/widget"
 )
 
 func main() {

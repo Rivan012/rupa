@@ -3,8 +3,8 @@ package render
 import (
 	"math"
 
-	"github.com/USERNAME/gofw/core/color"
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/color"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 // Vertex2D packs position, UV, premultiplied color, and shader mode (0 = solid, 1 = textured).

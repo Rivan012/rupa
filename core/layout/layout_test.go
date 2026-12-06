@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/USERNAME/gofw/core/geometry"
+	"github.com/Rivan012/rupa/core/geometry"
 )
 
 func TestPaddingAndAlignLayout(t *testing.T) {

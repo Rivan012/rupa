@@ -2,7 +2,7 @@
 
 package gles
 
-import "github.com/USERNAME/gofw/render"
+import "github.com/Rivan012/rupa/render"
 
 type stubScissor struct {
 	Enabled    bool

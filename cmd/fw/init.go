@@ -33,18 +33,18 @@ func runInit(args []string) int {
 		return 1
 	}
 
-	goModContent := fmt.Sprintf("module %s\n\ngo 1.22\n\nrequire github.com/USERNAME/gofw v0.0.0\n", mod)
+	goModContent := fmt.Sprintf("module %s\n\ngo 1.22\n\nrequire github.com/Rivan012/rupa v0.0.0\n", mod)
 	envContent := fmt.Sprintf("APP_ID=%s\nAPP_NAME=%s\nDEV_BACKEND=desktop\nANDROID_ABIS=arm64-v8a,x86_64\n", *appID, appName)
 	mainGoContent := `package main
 
 import (
 	"fmt"
 
-	"github.com/USERNAME/gofw/core/geometry"
-	"github.com/USERNAME/gofw/platform"
-	"github.com/USERNAME/gofw/platform/desktop"
-	"github.com/USERNAME/gofw/render/gles"
-	"github.com/USERNAME/gofw/widget"
+	"github.com/Rivan012/rupa/core/geometry"
+	"github.com/Rivan012/rupa/platform"
+	"github.com/Rivan012/rupa/platform/desktop"
+	"github.com/Rivan012/rupa/render/gles"
+	"github.com/Rivan012/rupa/widget"
 )
 
 func main() {
