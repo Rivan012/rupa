@@ -1,6 +1,6 @@
-# gofw
+# Rupa
 
-> Nama sementara. Framework UI mobile berbasis Go, dibangun dari nol. **v1 hanya menargetkan Android.**
+> RUPA. Framework UI mobile berbasis Go, dibangun dari nol. **v1 hanya menargetkan Android.**
 
 ![status](https://img.shields.io/badge/status-pre--alpha-red)
 ![go](https://img.shields.io/badge/go-1.22+-00ADD8)
